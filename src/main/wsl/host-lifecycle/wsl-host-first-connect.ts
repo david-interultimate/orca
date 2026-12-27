@@ -15,10 +15,17 @@ import {
   wslUnsupportedDistroFixMessage
 } from '../discovery/wsl-distro-unsupported'
 import { wslHostAddRefusal } from './wsl-host-add-admission'
+import { nodeDownloadBlockedMirror } from '../../managed-server/install/node-download-blocked'
 import { RemoteNodeRuntimeSelfTestError } from '../../managed-server/install/orcad-remote-node-runtime-report'
 import type { WslOrcadConnection } from '../orcad/wsl-orcad-connection-types'
 
 type WslHostAddRefusal = Extract<WslHostAddResult, { ok: false }>
+const NODE_DOWNLOAD_REFUSAL = {
+  unset: 'nodeDownload',
+  tried: 'nodeDownloadMirrorTried',
+  unsupported: 'nodeDownloadNoMirror'
+} as const
+
 type AddConnector = Pick<WslHostConnector, 'connect' | 'disconnect' | 'releaseHolder'>
 
 export async function abandonWslHostAdd(connector: AddConnector, distro: string): Promise<void> {
@@ -62,6 +69,13 @@ export async function connectForWslHostAdd(
     }
     if (error instanceof WslDistroNotRegisteredError) {
       return wslHostAddRefusal('unsupported-distro', 'notRegistered', { distro: error.distro })
+    }
+    const mirror = nodeDownloadBlockedMirror(error)
+    if (mirror) {
+      return {
+        ...wslHostAddRefusal('failed', NODE_DOWNLOAD_REFUSAL[mirror], { distro }),
+        failureDetail: errorMessage(error)
+      }
     }
     return {
       ok: false,

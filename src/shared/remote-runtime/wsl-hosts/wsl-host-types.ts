@@ -165,6 +165,8 @@ export type WslHostAddResult =
       /** `message`'s WSL_HOST_ADD_REFUSAL_COPY code; absent when `message` is verbatim error text. */
       errorCode?: string
       errorParams?: WslHostCopyParams
+      /** The full error behind a coded `message`, for Details and Copy. */
+      failureDetail?: string
       /** As WslHostStatus's: adding again with `setAsideLeftovers` may get past it. */
       leftoverServerFiles?: boolean
     }
