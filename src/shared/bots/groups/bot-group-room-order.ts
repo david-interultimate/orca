@@ -38,26 +38,35 @@ export type BotGroupRoomRow = BotGroupMessage & {
   question?: BotGroupQuestion
 }
 
-/** Each turn on its newest line only: an answer posted below leaves its mark on the post, or a page
- *  loaded before that still holds it there. */
+/** Each turn, and each question to another computer, on its newest line only: an answer posted below
+ *  leaves its mark on the post, or a page loaded before that still holds it there. */
 function withoutMovedTurns(messages: readonly BotGroupMessage[]): readonly BotGroupMessage[] {
   const answers = new Map(
-    messages.flatMap(({ id, turns }) =>
-      id.startsWith('reply:') ? turns.map((turn) => [turn.operationId, id]) : []
+    messages.flatMap(({ id, turns, remoteAsks = [] }) =>
+      id.startsWith('reply:')
+        ? [...turns.map((turn) => turn.operationId), ...remoteAsks.map((ask) => ask.requestId)].map(
+            (held) => [held, id]
+          )
+        : []
     )
   )
   if (!answers.size) {
     return messages
   }
   return messages.flatMap((message) => {
-    const turns = message.turns.filter(
-      ({ operationId }) => (answers.get(operationId) ?? message.id) === message.id
-    )
-    if (turns.length === message.turns.length) {
+    const holds = (answer: string) => (answers.get(answer) ?? message.id) === message.id
+    const turns = message.turns.filter(({ operationId }) => holds(operationId))
+    const remoteAsks = message.remoteAsks?.filter(({ requestId }) => holds(requestId))
+    if (
+      turns.length === message.turns.length &&
+      remoteAsks?.length === message.remoteAsks?.length
+    ) {
       return [message]
     }
     // The answer names who asked, so a member's line has nothing left to say.
-    return turns.length || message.author.kind === 'owner' ? [{ ...message, turns }] : []
+    return turns.length || message.author.kind === 'owner'
+      ? [{ ...message, turns, remoteAsks }]
+      : []
   })
 }
 

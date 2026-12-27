@@ -14,7 +14,10 @@ import { spacing } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { MobileBotGroupPeerRequestLine } from './MobileBotGroupPeerRequestLine'
-import type { MobileBotGroupFaces } from './MobileBotGroupQuotedQuestion'
+import {
+  MobileBotGroupQuotedQuestion,
+  type MobileBotGroupFaces
+} from './MobileBotGroupQuotedQuestion'
 import type { MobileBotGroupQuestionJump } from './use-mobile-bot-group-question-jump'
 import { MobileBotGroupRemoteAsk } from './MobileBotGroupRemoteAsk'
 import { MobileBotGroupTurn } from './MobileBotGroupTurns'
@@ -132,7 +135,16 @@ export function MobileBotGroupPost({
         />
       ))}
       {message.remoteAsks?.map((ask) => (
-        <MobileBotGroupRemoteAsk key={ask.requestId} ask={ask} fontScale={fontScale} />
+        <MobileBotGroupRemoteAsk key={ask.requestId} ask={ask} fontScale={fontScale}>
+          {message.question ? (
+            <MobileBotGroupQuotedQuestion
+              question={message.question}
+              faces={faces}
+              fontScale={fontScale}
+              onOpen={jump.open}
+            />
+          ) : null}
+        </MobileBotGroupRemoteAsk>
       ))}
     </View>
   )
